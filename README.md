@@ -118,6 +118,12 @@ The available presets are:
   [clang sanitizers](https://clang.llvm.org/docs/index.html) and
   run the tests.
   - *cmake*: append `-DCMAKE_C/CXX_COMPILER=clang/clang++ -DCMAKE_C/CXX_FLAGS=-fno-omit-frame-pointer -fsanitize=<sanitizer>` to `cmakeflags`.
+  - The `dataflow` and `memory` sanitizers reserve fixed ranges of the
+    virtual address space. On hosts with high-entropy ASLR
+    (`vm.mmap_rnd_bits=32`), shared libraries can be mapped into the
+    sanitizer's allocator range and the tests crash at startup. Lower the
+    entropy on the host before running these presets, for example with
+    `sudo sysctl -w vm.mmap_rnd_bits=28`.
 - *gcc-sanitize-&lt;sanitizer&gt;*: compile with one of the
   [gcc sanitizers](https://devdocs.io/gcc~10/instrumentation-options) and
   run the tests.
