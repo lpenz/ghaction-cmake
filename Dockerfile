@@ -1,4 +1,4 @@
-ARG BASE=debian:bullseye
+ARG BASE=debian:bookworm
 FROM ${BASE}
 
 # install debian packages:
@@ -23,7 +23,7 @@ RUN set -e -x; \
         file dpkg-dev \
         # base system (su)
         util-linux; \
-    # In bookworm we need libclang-rt-dev for asan, etc.
+    # In bookworm and newer we need libclang-rt-dev for asan, etc.
     apt-get install -y --no-install-recommends libclang-rt-dev || true; \
     # ctest -D ExperimentalMemCheck; may not work in all architectures
     apt-get install -y --no-install-recommends valgrind || true; \

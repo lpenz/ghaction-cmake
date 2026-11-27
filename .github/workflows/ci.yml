@@ -52,37 +52,23 @@ jobs:
       fail-fast: false
       matrix:
         variant:
-          # Global default: Debian Bullseye
-          - base: debian:bullseye
+          # Global default: Debian Bookworm
+          - base: debian:bookworm
             platform: 'linux/386,linux/amd64,linux/arm/v7'
             label: ''
-          # Global default platforms: Debian Bullseye
-          - base: debian:bullseye
+          # Global default platforms: Debian Bookworm
+          - base: debian:bookworm
             platform: linux/386
             label: -386
-          - base: debian:bullseye
+          - base: debian:bookworm
             platform: linux/amd64
             label: -amd64
-          - base: debian:bullseye
+          - base: debian:bookworm
             platform: linux/arm/v7
             label: -armv7
-          - base: debian:bullseye
+          - base: debian:bookworm
             platform: linux/arm64
             label: -arm64
-            qemu: v6.2.0-26
-          # Debian Bullseye platforms:
-          - base: debian:bullseye
-            platform: linux/386
-            label: -debian-bullseye-386
-          - base: debian:bullseye
-            platform: linux/amd64
-            label: -debian-bullseye-amd64
-          - base: debian:bullseye
-            platform: linux/arm/v7
-            label: -debian-bullseye-armv7
-          - base: debian:bullseye
-            platform: linux/arm64
-            label: -debian-bullseye-arm64
             qemu: v6.2.0-26
           # Debian Bookworm platforms:
           - base: debian:bookworm
@@ -138,17 +124,17 @@ jobs:
           - base: ubuntu:noble
             platform: linux/arm64/v8
             label: -ubuntu-noble-arm64
-          # Raspbian Bullseye:
-          - base: lpenz/raspbian-bullseye-armhf
+          # Raspbian Bookworm:
+          - base: lpenz/raspbian-bookworm-armhf
             platform: linux/armhf
-            label: -raspbian-bullseye-armhf
-          # Raspberry Pi OS Bullseye:
-          - base: lpenz/rpios-bullseye-armhf
+            label: -raspbian-bookworm-armhf
+          # Raspberry Pi OS Bookworm:
+          - base: lpenz/rpios-bookworm-armhf
             platform: linux/armhf
-            label: -rpios-bullseye-armhf
-          - base: lpenz/rpios-bullseye-arm64
+            label: -rpios-bookworm-armhf
+          - base: lpenz/rpios-bookworm-arm64
             platform: linux/arm64
-            label: -rpios-bullseye-arm64
+            label: -rpios-bookworm-arm64
             qemu: v6.2.0-26
     steps:
       - uses: actions/checkout@v4.2.2
