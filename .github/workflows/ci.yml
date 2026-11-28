@@ -122,6 +122,16 @@ jobs:
           - base: ubuntu:noble
             platform: linux/arm64/v8
             label: -ubuntu-noble-arm64
+          # Ubuntu Resolute platforms:
+          - base: ubuntu:resolute
+            platform: linux/amd64
+            label: -ubuntu-resolute-amd64
+          - base: ubuntu:resolute
+            platform: linux/arm/v7
+            label: -ubuntu-resolute-armv7
+          - base: ubuntu:resolute
+            platform: linux/arm64/v8
+            label: -ubuntu-resolute-arm64
           # Raspbian Bookworm:
           - base: lpenz/raspbian-bookworm-armhf
             platform: linux/armhf
@@ -133,6 +143,13 @@ jobs:
           - base: lpenz/rpios-bookworm-arm64
             platform: linux/arm64
             label: -rpios-bookworm-arm64
+          # Raspberry Pi OS Trixie:
+          - base: lpenz/rpios-trixie-armhf
+            platform: linux/armhf
+            label: -rpios-trixie-armhf
+          - base: lpenz/rpios-trixie-arm64
+            platform: linux/arm64
+            label: -rpios-trixie-arm64
     steps:
       - uses: actions/checkout@v7.0.1
       - id: version
