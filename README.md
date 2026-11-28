@@ -235,7 +235,7 @@ jobs:
       - CXX: ${{ matrix.compiler[1] }}
     steps:
       - uses: actions/checkout@v2
-      - uses: docker://lpenz/ghaction-cmake:0.21.2
+      - uses: docker://lpenz/ghaction-cmake:0.24.0
   # Regular C build with two compilers, using cmakeflags:
   build_using_compiler_in_cmakeflags:
     strategy:
@@ -247,7 +247,7 @@ jobs:
     steps:
       - uses: actions/checkout@v2
       # This examples uses the appropriate cmakeflags
-      - uses: docker://lpenz/ghaction-cmake:0.21.2
+      - uses: docker://lpenz/ghaction-cmake:0.24.0
         with:
           cmakeflags: ${{ format('-DCMAKE_C_COMPILER={0}', matrix.compiler) }}
   # Coverage with codecov:
@@ -255,7 +255,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - uses: docker://lpenz/ghaction-cmake:0.21.2
+      - uses: docker://lpenz/ghaction-cmake:0.24.0
         with:
           preset: coverage
       # ghaction-cmake works well with the github action
@@ -268,7 +268,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - uses: docker://lpenz/ghaction-cmake:0.21.2
+      - uses: docker://lpenz/ghaction-cmake:0.24.0
         with:
           preset: coverage
       # ghaction-cmake works well with the github action
@@ -285,7 +285,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - uses: docker://lpenz/ghaction-cmake:0.21.2
+      - uses: docker://lpenz/ghaction-cmake:0.24.0
         with:
           preset: ${{ matrix.preset }}
   # Tests with various sanitizers and valgrind:
@@ -302,7 +302,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - uses: docker://lpenz/ghaction-cmake:0.21.2
+      - uses: docker://lpenz/ghaction-cmake:0.24.0
         with:
           preset: ${{ matrix.preset }}
   # Test installation:
@@ -310,7 +310,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - uses: docker://lpenz/ghaction-cmake:0.21.2
+      - uses: docker://lpenz/ghaction-cmake:0.24.0
         with:
           preset: install
   # Create the .deb in Ubuntu Jammy:
@@ -318,7 +318,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - uses: docker://lpenz/ghaction-cmake:0.21.2-ubuntu-jammy-amd64
+      - uses: docker://lpenz/ghaction-cmake:0.24.0-ubuntu-jammy-amd64
         with:
           preset: cpack
 ```
@@ -335,13 +335,13 @@ download the image from
 [docker hub](https://hub.docker.com/r/lpenz/ghaction-cmake):
 
 ```sh
-docker pull lpenz/ghaction-cmake:0.16
+docker pull lpenz/ghaction-cmake:0.24.0
 ```
 
 Then, run a container in the project's directory, for instance:
 
 ```sh
-docker run --rm -t -u "$UID" -w "$PWD" -v "${PWD}:${PWD}" -e INPUT_PRESET=valgrind lpenz/ghaction-cmake:0.16
+docker run --rm -t -u "$UID" -w "$PWD" -v "${PWD}:${PWD}" -e INPUT_PRESET=valgrind lpenz/ghaction-cmake:0.24.0
 ```
 
 It's worth pointing out that action parameters are passed as
@@ -355,5 +355,5 @@ language: generic
 jobs:
   include:
     - install: docker pull lpenz/ghaction-cmake:0.16
-    - script: docker run --rm -t -u "$UID" -w "$PWD" -v "${PWD}:${PWD}" -e INPUT_PRESET=valgrind lpenz/ghaction-cmake:0.16
+    - script: docker run --rm -t -u "$UID" -w "$PWD" -v "${PWD}:${PWD}" -e INPUT_PRESET=valgrind lpenz/ghaction-cmake:0.24.0
 ```
