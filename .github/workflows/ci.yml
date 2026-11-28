@@ -56,21 +56,21 @@ jobs:
       fail-fast: false
       matrix:
         variant:
-          # Global default: Debian Bookworm
-          - base: debian:bookworm
+          # Global default: Debian Trixie
+          - base: debian:trixie
             platform: linux/386,linux/amd64,linux/arm/v7
             label: ''
-          # Global default platforms: Debian Bookworm
-          - base: debian:bookworm
+          # Global default platforms: Debian Trixie
+          - base: debian:trixie
             platform: linux/386
             label: -386
-          - base: debian:bookworm
+          - base: debian:trixie
             platform: linux/amd64
             label: -amd64
-          - base: debian:bookworm
+          - base: debian:trixie
             platform: linux/arm/v7
             label: -armv7
-          - base: debian:bookworm
+          - base: debian:trixie
             platform: linux/arm64
             label: -arm64
           # Debian Bookworm platforms:
