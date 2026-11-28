@@ -1,12 +1,9 @@
 ---
 name: CI
-on: [ workflow_dispatch, push, pull_request ]
+on: [workflow_dispatch, push, pull_request]  # yamllint disable-line rule:truthy
 jobs:
   omnilint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: docker://lpenz/omnilint:0.10.3
+    uses: lpenz/omnilint/.github/workflows/omnilint.yml@v0.11.0
   pytest:
     runs-on: ubuntu-latest
     steps:
@@ -17,20 +14,20 @@ jobs:
       - run: pytest
   test:
     strategy:
-        matrix:
-          preset:
-            - cppcheck
-            - install
-            - clang-tidy
-            - clang-sanitize-address
-            - clang-sanitize-memory
-            - clang-sanitize-undefined
-            - clang-sanitize-dataflow
-            - clang-sanitize-safe-stack
-            - gcc-sanitize-address
-            - valgrind
-            - cpack
-            - coverage
+      matrix:
+        preset:
+          - cppcheck
+          - install
+          - clang-tidy
+          - clang-sanitize-address
+          - clang-sanitize-memory
+          - clang-sanitize-undefined
+          - clang-sanitize-dataflow
+          - clang-sanitize-safe-stack
+          - gcc-sanitize-address
+          - valgrind
+          - cpack
+          - coverage
     runs-on: ubuntu-latest
     steps:
       # The clang memory and dataflow sanitizers reserve fixed virtual
@@ -53,7 +50,7 @@ jobs:
           preset: ${{ matrix.preset }}
           working-directory: execpermfix
   publish-dockerhub:
-    needs: [ omnilint, test ]
+    needs: [omnilint, test]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -61,7 +58,7 @@ jobs:
         variant:
           # Global default: Debian Bookworm
           - base: debian:bookworm
-            platform: 'linux/386,linux/amd64,linux/arm/v7'
+            platform: linux/386,linux/amd64,linux/arm/v7
             label: ''
           # Global default platforms: Debian Bookworm
           - base: debian:bookworm
@@ -152,16 +149,19 @@ jobs:
           build-args: BASE=${{ matrix.variant.base }}
           push: ${{ steps.version.outputs.version_docker_ci != 'null' }}
           platforms: ${{ matrix.variant.platform }}
-          tags: ${{ github.repository }}:${{ steps.version.outputs.version_docker_ci }}${{ matrix.variant.label }}
+          tags: >-
+            ${{ format('{0}:{1}{2}', github.repository,
+            steps.version.outputs.version_docker_ci,
+            matrix.variant.label) }}
   publish-github-release:
-    needs: [ publish-dockerhub ]
+    needs: [publish-dockerhub]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - id: version
         uses: docker://lpenz/ghaction-version-gen:0.21.0
       - name: publish github release
-        uses: "marvinpinto/action-automatic-releases@v1.2.1"
+        uses: marvinpinto/action-automatic-releases@v1.2.1
         if: steps.version.outputs.version_tagged != ''
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}

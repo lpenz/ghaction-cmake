@@ -2,7 +2,10 @@ ARG BASE=debian:bookworm
 FROM ${BASE}
 
 # install debian packages:
+# The same Dockerfile is built against several Debian and Ubuntu releases, so
+# package versions cannot be pinned portably.
 ENV DEBIAN_FRONTEND=noninteractive
+# hadolint ignore=DL3008
 RUN set -e -x; \
     echo 'Acquire::Retries "3";' > /etc/apt/apt.conf.d/80-retries; \
     apt-get update; \
@@ -30,7 +33,9 @@ RUN set -e -x; \
     # setup su for dep installation
     sed -i '/pam_rootok.so$/aauth sufficient pam_permit.so' /etc/pam.d/su; \
     # make git trust all directories to avoid issues in CI
-    git config --system --add safe.directory '*'
+    git config --system --add safe.directory '*'; \
+    # keep the image small
+    rm -rf /var/lib/apt/lists/*
 
-ADD entrypoint /usr/local/bin/entrypoint
+COPY entrypoint /usr/local/bin/entrypoint
 CMD ["/usr/local/bin/entrypoint"]

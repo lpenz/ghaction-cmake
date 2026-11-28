@@ -1,20 +1,19 @@
+# ghaction-cmake
+
 [![marketplace](https://img.shields.io/badge/marketplace-cmake--swiss--army--knife-blue?logo=github)](https://github.com/marketplace/actions/cmake-swiss-army-knife)
 [![CI](https://github.com/lpenz/ghaction-cmake/actions/workflows/ci.yml/badge.svg)](https://github.com/lpenz/ghaction-cmake/actions/workflows/ci.yml)
 [![github](https://img.shields.io/github/v/release/lpenz/ghaction-cmake?include_prereleases&label=release&logo=github)](https://github.com/lpenz/ghaction-cmake/releases)
 [![docker](https://img.shields.io/docker/v/lpenz/ghaction-cmake?label=release&logo=docker&sort=semver)](https://hub.docker.com/repository/docker/lpenz/ghaction-cmake)
-
-
-# ghaction-cmake
 
 **ghaction-cmake** is a github action for projects that
 use [cmake](https://cmake.org/). By default, it builds, tests and
 installs the project - but it can as easily run linters, tests with
 coverage, valgrind or sanitizers, by using [presets](#preset).
 
-
 ## Phases
 
 *ghaction-cmake* runs in phases:
+
 - *setup*: optionally install dependencies and go to a specified
   directory.
 - *cmake*: run cmake in an empty directory, pointing to the source
@@ -23,7 +22,6 @@ coverage, valgrind or sanitizers, by using [presets](#preset).
 - *build*: customizable, `make VERBOSE=1` by default (build commands are shown).
 - *test*: customizable, `ctest --output-on-failure .` by default.
 - *post*: customizable, empty by default.
-
 
 ## Inputs
 
@@ -89,13 +87,14 @@ Custom command to run after tests. Empty by default, if no preset is used.
 - Phase: *post*
 - Preset behavior: some presets add a default post command.
 
-## <a name="presets"></a> Presets
+## Presets
 
-`cmake` is a very versatile tool that can do a lot of different things given
+`cmake` is a versatile tool that can do a lot of different things given
 the appropriate arguments. To make matrix builds easier, *ghaction-cmake*
 provides **presets** that configure those options for specific modes.
 
 The available presets are:
+
 - *cppcheck*: run [cppcheck](http://cppcheck.sourceforge.net/) static
   analysis.
   - *cmake*: append `-DCMAKE_C/CXX_CPPCHECK=cppcheck` to `cmakeflags`.
@@ -144,7 +143,6 @@ The available presets are:
   [codecov](https://github.com/marketplace/actions/codecov) and
   [coveralls](https://github.com/marketplace/actions/coveralls-github-action).
   The [example](#example) below shows how that can be done.
-
 
 The table below summarizes the changes specific to each preset:
 
@@ -212,8 +210,7 @@ Keep in mind that presets override the defaults, and are overriden by
 the other more specific inputs `build_command`, `test_command` and
 `post_command`.
 
-
-## <a name="example"></a> Example:
+## Example
 
 The workflow below shows how to use presets in a matrix job:
 
@@ -329,7 +326,6 @@ jobs:
 Note that the file above splits static analyzers from sanitizers, but
 they can actually be in the same matrix job, as the rest of the
 parameters is the same.
-
 
 ## Using in other environments
 

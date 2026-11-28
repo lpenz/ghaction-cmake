@@ -1,0 +1,8 @@
+{
+  // The preset summary uses an HTML table for multi-line cells, and command
+  // examples and badge links cannot be wrapped without changing their meaning.
+  "config": {
+    "MD013": false,
+    "MD033": false
+  }
+}

@@ -2,10 +2,12 @@
 # This file is subject to the terms and conditions defined in
 # file 'LICENSE', which is part of this source code package.
 
-import re
-import sys
+"""Entrypoint for the ghaction-cmake Docker action."""
+
 import os
+import re
 import subprocess
+import sys
 from contextlib import contextmanager
 
 compiler_groups = {
@@ -16,52 +18,63 @@ compiler_groups = {
 
 @contextmanager
 def ghgroup(group):
-    print("::group::{}".format(group))
+    """Wrap the output of ``group`` in GitHub Actions log groups."""
+    print(f"::group::{group}")
     yield
     print("::endgroup::")
 
 
 def error(title, msg):
-    print("::error title={}::{}".format(title, msg))
-    sys.stderr.write("> {}\n".format(msg))
+    """Emit a GitHub Actions error annotation and echo it on stderr."""
+    print(f"::error title={title}::{msg}")
+    sys.stderr.write(f"> {msg}\n")
 
 
-class Entrypoint(object):
+class Entrypoint:
+    """Parse action inputs and run the cmake phases."""
+
     def __init__(self, extenv):
+        """Store the external environment and initialise phase commands."""
         self.extenv = extenv
-        self.cmd_cmake = None
-        self.cmd_build = None
-        self.cmd_test = None
-        self.cmd_post = None
+        self.cmd_cmake = ""
+        self.cmd_build = ""
+        self.cmd_test = ""
+        self.cmd_post = ""
 
     def runcmd(self, cmd, logfile=None):
-        print("+ {}".format(cmd))
+        """Run ``cmd``, stream its output and log it to ``logfile``."""
+        print(f"+ {cmd}")
         sys.stdout.flush()
-        p = subprocess.Popen(
+        with subprocess.Popen(
             cmd,
             shell=True,
             encoding="utf-8",
             stderr=subprocess.STDOUT,
             stdout=subprocess.PIPE,
-        )
-        stdout = open(os.dup(p.stdout.fileno()), newline="")
-        # ^ Makes newlines in apt-get work
-        logfile = logfile or "/dev/null"
-        with open(logfile, "w", encoding="utf-8") as logfd:
-            for line in stdout:
-                sys.stdout.write(line)
-                if logfile:
+        ) as proc:
+            assert proc.stdout is not None
+            # Duplicate the pipe so it can be read with newline="": apt-get
+            # uses carriage returns to update progress lines in place.
+            with os.fdopen(
+                os.dup(proc.stdout.fileno()), encoding="utf-8", newline=""
+            ) as stdout, open(
+                logfile or "/dev/null", "w", encoding="utf-8"
+            ) as logfd:
+                for line in stdout:
+                    sys.stdout.write(line)
                     logfd.write(line)
-        p.wait()
-        if p.returncode != 0:
-            error("popen", "> Error {} while running {}".format(p.returncode, cmd))
-            return False
+            proc.wait()
+            if proc.returncode != 0:
+                error("popen", f"> Error {proc.returncode} while running {cmd}")
+                return False
         return True
 
     def runcmdsu(self, cmd, *args, **kwargs):
-        return self.runcmd('su - -c "{}"'.format(cmd), *args, **kwargs)
+        """Run ``cmd`` in a login shell as root."""
+        return self.runcmd(f'su - -c "{cmd}"', *args, **kwargs)
 
     def run(self):
+        """Execute every configured phase, stopping on the first failure."""
         phases = {
             "cmake": self.cmd_cmake,
             "build": self.cmd_build,
@@ -69,18 +82,18 @@ class Entrypoint(object):
             "post": self.cmd_post,
         }
         for phasename, phasecmd in phases.items():
-            logfile = os.path.join("/tmp/{}.log".format(phasename))
+            logfile = f"/tmp/{phasename}.log"
             if phasecmd:
-                grp = "Running phase [{}]: {}".format(phasename, phasecmd)
+                grp = f"Running phase [{phasename}]: {phasecmd}"
             else:
-                grp = "Skipping phase [{}]".format(phasename)
+                grp = f"Skipping phase [{phasename}]"
             with ghgroup(grp):
-                if phasecmd:
-                    if not self.runcmd(phasecmd, logfile=logfile):
-                        return False
+                if phasecmd and not self.runcmd(phasecmd, logfile=logfile):
+                    return False
         return True
 
     def dependencies(self):
+        """Install the Debian packages requested by the action input."""
         dependencies = self.extenv.get("INPUT_DEPENDENCIES_DEBIAN")
         if not dependencies:
             return True
@@ -88,110 +101,108 @@ class Entrypoint(object):
             print("::error title=dependencies::Error in apt-get update")
             return False
         if not self.runcmdsu(
-            "apt-get install --no-install-recommends -y {}".format(dependencies)
+            f"apt-get install --no-install-recommends -y {dependencies}"
         ):
             print("::error title=dependencies::Error in apt-get install")
             return False
         return True
 
-    def parse(self):
-        # Setup phase can be executed immediately, it ignores presets:
+    def setup(self):
+        """Run the setup phase: directory, pre-command and dependencies."""
         with ghgroup("Setup"):
-            # Directory:
             directory = self.extenv.get("INPUT_WORKING-DIRECTORY")
             if directory:
-                print("+ cd " + directory)
+                print(f"+ cd {directory}")
                 os.chdir(directory)
-            # pre_command:
             cmd_pre = self.extenv.get("INPUT_PRE_COMMAND")
             if cmd_pre:
                 self.runcmd(cmd_pre)
-            # Dependencies:
-            if not self.dependencies():
-                return False
+            return self.dependencies()
 
-        # Defaults, affected by presets:
-        self.cmd_cmake = "cmake . "
-        self.cmd_cmake += self.extenv.get("INPUT_CMAKEFLAGS", "")
+    def set_defaults(self):
+        """Set the default command for each phase."""
+        self.cmd_cmake = "cmake . " + self.extenv.get("INPUT_CMAKEFLAGS", "")
         self.cmd_build = "make VERBOSE=1"
         self.cmd_test = "ctest --output-on-failure ."
 
-        # Presets, overriding or complementing defaults:
-        preset = self.extenv.get("INPUT_PRESET")
-        if preset:
-            match = re.match(f"({'|'.join(compiler_groups)})-sanitize-(.*)", preset)
-            if match:
-                compilers = compiler_groups[match.group(1)]
-                sanitizer = match.group(2)
-                self.cmd_cmake += " -DCMAKE_C_COMPILER={}".format(compilers[0])
-                self.cmd_cmake += " -DCMAKE_CXX_COMPILER={}".format(compilers[1])
-                for lang in ["C", "CXX"]:
-                    self.cmd_cmake += (
-                        ' -DCMAKE_{}_FLAGS="-fno-omit-frame-pointer'
-                        ' -fsanitize={}"'.format(lang, sanitizer)
-                    )
-            elif preset == "install":
-                self.cmd_cmake += " -DCMAKE_INSTALL_PREFIX=/tmp/_install"
-                self.cmd_test = "make install"
-                self.cmd_post = "find /tmp/_install -type f"
-            elif preset == "cpack":
-                self.cmd_test = "cpack"
-            elif preset == "coverage":
-                for lang in ["C", "CXX"]:
-                    self.cmd_cmake += " -DCMAKE_{}_FLAGS=--coverage".format(lang)
-                self.cmd_post = (
-                    "lcov --compat-libtool --capture"
-                    " --directory ."
-                    " | sed s@^SF:%s/@SF:@ > lcov.info"
-                    " && lcov --list lcov.info" % os.getcwd()
-                )
-            elif preset == "valgrind":
-                self.cmd_test += " -DExperimentalMemCheck"
-            # Static analysis presets
-            elif preset == "cppcheck":
-                for lang in ["C", "CXX"]:
-                    self.cmd_cmake += " -DCMAKE_{}_CPPCHECK=cppcheck".format(lang)
-                self.cmd_test = ""
-            elif preset == "iwyu":
-                for lang in ["C", "CXX"]:
-                    self.cmd_cmake += " -DCMAKE_{}_INCLUDE_WHAT_YOU_USE=iwyu".format(
-                        lang
-                    )
-                self.cmd_test = (
-                    "! grep -q" ' "Warning: include-what-you-use"' " /tmp/build.log"
-                )
-            elif preset == "clang-tidy":
-                for lang in ["C", "CXX"]:
-                    self.cmd_cmake += " -DCMAKE_{}_CLANG_TIDY=clang-tidy".format(lang)
-                self.cmd_test = ""
-            else:
-                error("preset", "Error: invalid preset {}".format(preset))
-                sys.exit(1)
-            print("Preset is {}".format(preset))
+    def add_cmake_option(self, option):
+        """Append the same ``-DCMAKE_<lang>_`` option to the cmake command."""
+        for lang in ("C", "CXX"):
+            self.cmd_cmake += f" -DCMAKE_{lang}_{option}"
 
-        # The other inputs that override presets:
+    def apply_sanitize(self, compilers, sanitizer):
+        """Configure a sanitizer preset for both C and C++."""
+        self.cmd_cmake += f" -DCMAKE_C_COMPILER={compilers[0]}"
+        self.cmd_cmake += f" -DCMAKE_CXX_COMPILER={compilers[1]}"
+        flags = f"-fno-omit-frame-pointer -fsanitize={sanitizer}"
+        self.add_cmake_option(f'FLAGS="{flags}"')
 
-        # Build
+    def apply_preset(self, preset):
+        """Apply the command changes associated with ``preset``."""
+        match = re.match(f"({'|'.join(compiler_groups)})-sanitize-(.*)", preset)
+        if match:
+            self.apply_sanitize(compiler_groups[match.group(1)], match.group(2))
+        elif preset == "install":
+            self.cmd_cmake += " -DCMAKE_INSTALL_PREFIX=/tmp/_install"
+            self.cmd_test = "make install"
+            self.cmd_post = "find /tmp/_install -type f"
+        elif preset == "cpack":
+            self.cmd_test = "cpack"
+        elif preset == "coverage":
+            self.add_cmake_option("FLAGS=--coverage")
+            self.cmd_post = " ".join(
+                [
+                    "lcov --compat-libtool --capture --directory .",
+                    f"| sed s@^SF:{os.getcwd()}/@SF:@ > lcov.info",
+                    "&& lcov --list lcov.info",
+                ]
+            )
+        elif preset == "valgrind":
+            self.cmd_test += " -DExperimentalMemCheck"
+        elif preset == "cppcheck":
+            self.add_cmake_option("CPPCHECK=cppcheck")
+            self.cmd_test = ""
+        elif preset == "iwyu":
+            self.add_cmake_option("INCLUDE_WHAT_YOU_USE=iwyu")
+            self.cmd_test = '! grep -q "Warning: include-what-you-use" /tmp/build.log'
+        elif preset == "clang-tidy":
+            self.add_cmake_option("CLANG_TIDY=clang-tidy")
+            self.cmd_test = ""
+        else:
+            error("preset", f"Error: invalid preset {preset}")
+            sys.exit(1)
+        print(f"Preset is {preset}")
+
+    def apply_overrides(self):
+        """Apply the phase commands supplied as explicit inputs."""
         cmd_build_override = self.extenv.get("INPUT_BUILD_COMMAND")
         if cmd_build_override:
             self.cmd_build = cmd_build_override
-
-        # Test
         cmd_test_override = self.extenv.get("INPUT_TEST_COMMAND")
         if cmd_test_override:
             self.cmd_test = cmd_test_override
-
-        # Post
         cmd_post_override = self.extenv.get("INPUT_POST_COMMAND")
         if cmd_post_override:
             self.cmd_post = cmd_post_override
 
+    def parse(self):
+        """Parse the inputs into the commands used by each phase."""
+        if not self.setup():
+            return False
+        self.set_defaults()
+        preset = self.extenv.get("INPUT_PRESET")
+        if preset:
+            self.apply_preset(preset)
+        self.apply_overrides()
+        return True
+
     def main(self):
-        self.parse()
-        return self.run()
+        """Parse the inputs and run all phases."""
+        return self.parse() and self.run()
 
 
 def main():
+    """Run the action entrypoint."""
     entrypoint = Entrypoint(os.environ)
     if not entrypoint.main():
         sys.exit(1)
